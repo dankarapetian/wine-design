@@ -1,3 +1,4 @@
+import { animateGlasses } from './glass-motion.js';
 import { categories, catalog } from './catalog.js';
 const featuredIds = ['krasne-vino-alzanska-dolina', 'bile-vyno-shato-de-win', 'krasne-vino-izabella', 'roze-vino-chornomorska-perlyna'];
 const featured = featuredIds.map(id => catalog.find(product => product.id === id));
@@ -60,6 +61,8 @@ byId('categories').innerHTML = categories.map(({ id, name }) =>
     <span class="category-glass" style="background-position:${glassPositions[id]}" aria-hidden="true"></span>
     <span class="category-label">${name}</span></a>`
 ).join('');
+
+animateGlasses();
 
 const variantPicker = product => product.variants ? `<select aria-label="Об’єм: ${product.name}" data-options="${product.id}">${product.variants.map(v =>
   `<option value="${v.id}" ${selectedItem(product).id === v.id ? 'selected' : ''}>${v.label}</option>`).join('')}</select>` : '';
@@ -194,7 +197,7 @@ const dialogs = {
   checkout: ['Оформлення замовлення', checkoutForm()],
   contacts: ['Контакти', contactForm()],
   about: ['Про Коблевські Вина', '<p>Ми створюємо вина, у яких відчувається сонце, море та щедра земля Коблево.</p><p>Добірний виноград українського Причорномор’я — основа наших вин.</p>'],
-  story: ['Виноградники Коблево', '<video class="story-video" controls playsinline preload="metadata" poster="assets/vineyard-sunset.webp" src="assets/vineyard-story.webm"></video>'],
+  story: ['Коблевські Вина', '<video class="story-video" controls playsinline autoplay muted preload="metadata" poster="assets/film-poster.webp" src="assets/koblevo-film.mp4"></video>'],
   menu: ['Меню', '<div class="dialog-links"><a href="#catalog">Каталог</a><a href="#popular" data-category="bulk">Розливні напої</a><a href="#popular" data-category="bottled">Напої у пляшках</a><a href="#about">Про нас</a><button class="pill" data-dialog="contacts">Контакти</button></div>']
 };
 
