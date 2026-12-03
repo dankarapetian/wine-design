@@ -51,12 +51,14 @@ function refreshCartCount() {
   byId('cart-count').textContent = Object.values(basket).reduce((sum, quantity) => sum + quantity, 0);
 }
 
-const categoryArt = ['assets/category-2.webp', 'assets/category-1.webp', 'assets/category-3.webp',
-  'assets/catalog/marengo-brut.webp', 'assets/catalog/draft-clear.webp',
-  'assets/catalog/koblevo-grand-vs.webp', 'assets/catalog/marengo-bianco-05.webp'];
-byId('categories').innerHTML = categories.map(({ id, name }, index) =>
-  `<a class="category ${index > 2 ? 'bottle-category' : ''}" href="#popular" data-category="${id}">
-    <img src="${categoryArt[index]}" alt=""><span>${name}</span><span class="circle">${icon('chevron')}</span></a>`
+const glassPositions = {
+  weisswein: '0% 0%', rotwein: '33.333% 0%', rose: '66.667% 0%', schaumwein: '100% 0%',
+  spirituosen: '0% 100%', brandy: '33.333% 100%', vermouth: '66.667% 100%'
+};
+byId('categories').innerHTML = categories.map(({ id, name }) =>
+  `<a class="category" href="#popular" data-category="${id}">
+    <span class="category-glass" style="background-position:${glassPositions[id]}" aria-hidden="true"></span>
+    <span class="category-label">${name}</span></a>`
 ).join('');
 
 const variantPicker = product => product.variants ? `<select aria-label="Об’єм: ${product.name}" data-options="${product.id}">${product.variants.map(v =>
@@ -98,22 +100,27 @@ function rotateProducts(direction) {
 byId('previous-wine').addEventListener('click', () => rotateProducts(-1));
 byId('next-wine').addEventListener('click', () => rotateProducts(1));
 
+const slideIntro = hero.querySelector('.intro');
+const slideEyebrow = hero.querySelector('.eyebrow');
+const originalIntro = slideIntro.innerHTML;
+const originalEyebrow = slideEyebrow.textContent;
+
 function showSlide(index) {
   slide = index;
-  const feature = hero.querySelector('.hero-feature');
   const title = hero.querySelector('h1');
   const tagline = hero.querySelector('.tagline');
   if (index === 0) {
     delete hero.dataset.feature;
-    feature.hidden = true;
+    slideIntro.innerHTML = originalIntro;
+    slideEyebrow.textContent = originalEyebrow;
     title.innerHTML = 'Коблевські<br>Вина';
     tagline.textContent = 'Смак Півдня України';
   } else {
     const wine = catalog.find(p => p.id === ['','marengo-brut-075','koblevo-grand-vs'][index]);
     hero.dataset.feature = index;
-    feature.src = wine.image;
-    feature.hidden = false;
-    title.textContent = wine.name;
+    slideIntro.textContent = wine.description;
+    slideEyebrow.textContent = categories.find(c => c.id === wine.categoryId).name;
+    title.textContent = wine.name.split(',')[0];
     tagline.textContent = wine.sort;
   }
   byId('slide-number').textContent = String(index + 1).padStart(2, '0');
