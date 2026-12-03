@@ -1,23 +1,23 @@
-const categories = [
-  ['red', 'Червоні вина'], ['white', 'Білі вина'], ['rose', 'Рожеві вина'],
-  ['dessert', 'Десертні вина'], ['bulk', 'Розливні вина'], ['bottled', 'Бутильовані вина']
-];
-const wines = [
-  { id: 1, name: 'Каберне', type: 'Червоне сухе', price: 125, category: 'red' },
-  { id: 2, name: 'Шардоне', type: 'Біле сухе', price: 125, category: 'white' },
-  { id: 3, name: 'Мускат рожевий', type: 'Рожеве напівсолодке', price: 135, category: 'rose' },
-  { id: 4, name: 'Ізабелла', type: 'Червоне напівсолодке', price: 110, category: 'red' }
-];
+import { categories, catalog } from './catalog.js';
+const featuredIds = ['krasne-vino-alzanska-dolina', 'bile-vyno-shato-de-win', 'krasne-vino-izabella', 'roze-vino-chornomorska-perlyna'];
+const featured = featuredIds.map(id => catalog.find(product => product.id === id));
+const purchasable = catalog.flatMap(product => product.variants
+  ? product.variants.map(variant => ({ ...product, ...variant, name: product.name + ', ' + variant.label }))
+  : [product]);
+const storeProducts = new Map(purchasable.map(product => [product.id, product]));
+const selectedOptions = new Map();
+const selectedItem = product => storeProducts.get(selectedOptions.get(product.id) || product.variants?.[0].id || product.id);
+const startedAt = Date.now();
 const byId = id => document.getElementById(id);
 const icon = name => '<svg aria-hidden="true"><use href="#' + name + '-icon"/></svg>';
-const price = amount => amount + ' грн';
+const price = amount => new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 }).format(amount / 100) + ' грн';
 const heading = byId('product-heading');
 const products = byId('products');
 const panel = byId('panel');
 const content = byId('panel-content');
 const hero = byId('home');
 const storageKey = 'koblevo-cart';
-let visibleWines = wines;
+let visibleWines = featured;
 let firstWine = 0;
 let activePanel = '';
 let slide = 0;
@@ -26,8 +26,8 @@ let basket = loadBasket();
 function loadBasket() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    return Object.fromEntries(wines.flatMap(({ id }) =>
-      Number.isSafeInteger(saved?.[id]) && saved[id] > 0 ? [[id, Math.min(99, saved[id])]] : []
+    return Object.fromEntries(purchasable.flatMap(({ id }) =>
+      Number.isSafeInteger(saved?.[id]) && saved[id] > 0 ? [[id, Math.min(20, saved[id])]] : []
     ));
   } catch {
     return {};
@@ -35,7 +35,7 @@ function loadBasket() {
 }
 
 function updateCart(id, delta) {
-  const count = Math.max(0, Math.min(99, (basket[id] || 0) + delta));
+  const count = Math.max(0, Math.min(20, (basket[id] || 0) + delta));
   if (count) basket[id] = count;
   else delete basket[id];
   try {
@@ -51,37 +51,41 @@ function refreshCartCount() {
   byId('cart-count').textContent = Object.values(basket).reduce((sum, quantity) => sum + quantity, 0);
 }
 
-byId('categories').innerHTML = categories.map(([key, label], index) =>
-  `<a class="category" href="#popular" data-category="${key}">
-    <img src="assets/category-${index + 1}.webp" alt="">
-    <span>${label}</span><span class="circle">${icon('chevron')}</span>
-  </a>`
+const categoryArt = ['assets/category-2.webp', 'assets/category-1.webp', 'assets/category-3.webp',
+  'assets/catalog/marengo-brut.webp', 'assets/catalog/draft-clear.webp',
+  'assets/catalog/koblevo-grand-vs.webp', 'assets/catalog/marengo-bianco-05.webp'];
+byId('categories').innerHTML = categories.map(({ id, name }, index) =>
+  `<a class="category ${index > 2 ? 'bottle-category' : ''}" href="#popular" data-category="${id}">
+    <img src="${categoryArt[index]}" alt=""><span>${name}</span><span class="circle">${icon('chevron')}</span></a>`
 ).join('');
+
+const variantPicker = product => product.variants ? `<select aria-label="Об’єм: ${product.name}" data-options="${product.id}">${product.variants.map(v =>
+  `<option value="${v.id}" ${selectedItem(product).id === v.id ? 'selected' : ''}>${v.label}</option>`).join('')}</select>` : '';
+const unit = product => product.draft ? ' / 1 л' : '';
 
 function renderProducts() {
   const ordered = [...visibleWines.slice(firstWine), ...visibleWines.slice(0, firstWine)];
-  products.innerHTML = ordered.map(({ id, name, type, price: amount }) =>
-    `<article class="product">
-      <img src="assets/wine-${id}.webp" alt="Пляшка вина ${name}">
-      <div class="product-copy"><h3>${name}</h3><p>${type}<br>0,75 л</p>
-        <div class="buy"><strong>${price(amount)}</strong>
-          <button class="add" data-add="${id}" aria-label="Додати до кошика: ${name}">${icon('cart')}</button>
-        </div>
-      </div>
-    </article>`
-  ).join('') || '<p>У цій добірці наразі немає вин.</p>';
+  products.innerHTML = ordered.map(product => {
+    const item = selectedItem(product);
+    return `<article class="product">
+      <button class="product-photo" data-details="${product.id}" aria-label="Детальніше про ${product.name}"><img loading="lazy" src="${product.image}" alt=""></button>
+      <div class="product-copy"><h3><button data-details="${product.id}">${product.name}</button></h3><p>${product.sort}</p>
+        ${variantPicker(product)}
+        <div class="buy"><strong>${price(item.price)}${unit(product)}</strong>
+          <button class="add" data-add="${item.id}" aria-label="Додати до кошика: ${item.name}">${icon('cart')}</button>
+        </div></div></article>`;
+  }).join('') || '<p>За вашим запитом нічого не знайдено.</p>';
   byId('previous-wine').disabled = ordered.length < 2;
   byId('next-wine').disabled = ordered.length < 2;
 }
 
 function filterCategory(key) {
-  const category = categories.find(([name]) => name === key);
-  heading.textContent = category?.[1] ?? 'Весь каталог';
-  visibleWines = key === 'all' || key === 'bottled' ? wines : wines.filter(wine => wine.category === key);
-  document.querySelectorAll('.category').forEach(link => {
-    if (link.dataset.category === key) link.setAttribute('aria-current', 'true');
-    else link.removeAttribute('aria-current');
-  });
+  const category = categories.find(({ id }) => id === key);
+  heading.textContent = category?.name || ({ all: 'Весь каталог', bulk: 'Розливні напої', bottled: 'Напої у пляшках' })[key];
+  if (key === 'all') visibleWines = catalog;
+  else if (key === 'bulk' || key === 'bottled') visibleWines = catalog.filter(p => key === 'bulk' ? p.draft : p.category.includes('пляшка'));
+  else visibleWines = catalog.filter(p => p.categoryId === key);
+  document.querySelectorAll('.category').forEach(link => link.setAttribute('aria-current', String(link.dataset.category === key)));
   firstWine = 0;
   renderProducts();
 }
@@ -105,12 +109,12 @@ function showSlide(index) {
     title.innerHTML = 'Коблевські<br>Вина';
     tagline.textContent = 'Смак Півдня України';
   } else {
-    const wine = wines[index];
+    const wine = catalog.find(p => p.id === ['','marengo-brut-075','koblevo-grand-vs'][index]);
     hero.dataset.feature = index;
-    feature.src = 'assets/wine-' + wine.id + '.webp';
+    feature.src = wine.image;
     feature.hidden = false;
     title.textContent = wine.name;
-    tagline.textContent = wine.type;
+    tagline.textContent = wine.sort;
   }
   byId('slide-number').textContent = String(index + 1).padStart(2, '0');
   hero.querySelectorAll('[data-slide]').forEach((button, position) => {
@@ -153,7 +157,7 @@ hero.addEventListener('pointerleave', resetMotion);
 reducedMotion.addEventListener('change', resetMotion);
 
 function renderCart() {
-  const rows = wines.filter(({ id }) => basket[id]);
+  const rows = purchasable.filter(({ id }) => basket[id]);
   const focusedQuantityButton = content.contains(document.activeElement) &&
     document.activeElement.matches('[data-quantity]') ? document.activeElement.dataset : null;
   if (!rows.length) {
@@ -164,9 +168,9 @@ function renderCart() {
       `<li class="cart-row"><strong>${name}</strong><div class="cart-quantity">
           <button class="circle" aria-label="Зменшити кількість: ${name}" data-wine="${id}" data-quantity="-1">−</button>
           <span>${basket[id]}</span>
-          <button class="circle" aria-label="Збільшити кількість: ${name}" data-wine="${id}" data-quantity="1" ${basket[id] === 99 ? 'disabled' : ''}>+</button>
+          <button class="circle" aria-label="Збільшити кількість: ${name}" data-wine="${id}" data-quantity="1" ${basket[id] === 20 ? 'disabled' : ''}>+</button>
         </div><span>${price(amount * basket[id])}</span></li>`
-    ).join('') + '</ul><p class="cart-total"><strong>Разом: ' + price(total) + '</strong></p>';
+    ).join('') + '</ul><p class="cart-total"><strong>Разом: ' + price(total) + '</strong></p><button class="pill" data-dialog="checkout">Оформити замовлення</button>';
   }
   if (focusedQuantityButton) {
     const { wine, quantity } = focusedQuantityButton;
@@ -177,14 +181,35 @@ function renderCart() {
 }
 
 const dialogs = {
-  search: ['Пошук', '<form id="search-form"><label for="wine-query">Назва або вид вина</label><input id="wine-query" type="search" autofocus><button class="pill" type="submit">Знайти</button></form>'],
+  search: ['Пошук', '<form id="search-form"><label for="wine-query">Назва або вид напою</label><input id="wine-query" type="search" autofocus><button class="pill" type="submit">Знайти</button></form>'],
   cart: ['Кошик', ''],
-  profile: ['Профіль', '<p>Особистий кабінет наразі недоступний. Ваш кошик зберігається в цьому браузері.</p>'],
-  contacts: ['Контакти', '<p>Коблево, Миколаївська область, Україна.</p>'],
+  ordering: ['Як замовити', '<p>Оберіть напої, додайте їх до кошика та залиште номер телефону. Оберіть Нову пошту або самовивіз у Коблевому. Продавець підтвердить наявність та умови отримання.</p>'],
+  checkout: ['Оформлення замовлення', checkoutForm()],
+  contacts: ['Контакти', contactForm()],
   about: ['Про Коблевські Вина', '<p>Ми створюємо вина, у яких відчувається сонце, море та щедра земля Коблево.</p><p>Добірний виноград українського Причорномор’я — основа наших вин.</p>'],
   story: ['Виноградники Коблево', '<video class="story-video" controls playsinline preload="metadata" poster="assets/vineyard-sunset.webp" src="assets/vineyard-story.webm"></video>'],
-  menu: ['Меню', '<div class="dialog-links"><a href="#catalog">Каталог</a><a href="#popular" data-category="bulk">Розливні вина</a><a href="#popular" data-category="bottled">Бутильовані вина</a><a href="#about">Про нас</a><button class="pill" data-dialog="contacts">Контакти</button></div>']
+  menu: ['Меню', '<div class="dialog-links"><a href="#catalog">Каталог</a><a href="#popular" data-category="bulk">Розливні напої</a><a href="#popular" data-category="bottled">Напої у пляшках</a><a href="#about">Про нас</a><button class="pill" data-dialog="contacts">Контакти</button></div>']
 };
+
+function showDetails(id) {
+  const p = catalog.find(product => product.id === id);
+  const item = selectedItem(p);
+  activePanel = 'details';
+  byId('panel-title').textContent = p.name;
+  content.innerHTML = `<img class="detail-photo" src="${p.image}" alt=""><p>${p.category} · ${p.sort}</p><p>${p.description}</p>
+    ${variantPicker(p)}<div class="detail-actions"><strong>${price(item.price)}${unit(p)}</strong>
+    <button class="pill" data-add="${item.id}">Додати до кошика</button><button class="pill outline" data-dialog="cart">Кошик</button></div>`;
+  if (!panel.open) panel.showModal();
+}
+document.addEventListener('change', event => {
+  const key = event.target.dataset.options;
+  if (!key) return;
+  selectedOptions.set(key, event.target.value);
+  const inDialog = panel.contains(event.target);
+  renderProducts();
+  if (inDialog) showDetails(key);
+  (inDialog ? content : products).querySelector('[data-options="' + key + '"]').focus();
+});
 
 function openPanel(name) {
   const [title, body] = dialogs[name];
@@ -206,7 +231,7 @@ panel.addEventListener('submit', event => {
   if (event.target.id !== 'search-form') return;
   event.preventDefault();
   const query = byId('wine-query').value.trim().toLocaleLowerCase('uk');
-  visibleWines = wines.filter(({ name, type }) => (name + ' ' + type).toLocaleLowerCase('uk').includes(query));
+  visibleWines = catalog.filter(p => [p.name, p.sort, p.category, p.description].join(' ').toLocaleLowerCase('uk').includes(query));
   heading.textContent = query ? 'Результати пошуку' : 'Весь каталог';
   document.querySelector('.category[aria-current]')?.removeAttribute('aria-current');
   firstWine = 0;
@@ -221,18 +246,97 @@ document.addEventListener('click', event => {
   const target = event.target.closest('button, a');
   if (!target) return;
   const data = target.dataset;
+  if (data.details) showDetails(data.details);
   if (data.category) filterCategory(data.category);
   if (data.slide !== undefined) showSlide(Number(data.slide));
   if (data.dialog) openPanel(data.dialog);
   if (data.add) {
-    updateCart(Number(data.add), 1);
-    byId('shop-status').textContent = wines.find(({ id }) => id === Number(data.add)).name + ' у кошику';
+    updateCart(data.add, 1);
+    byId('shop-status').textContent = storeProducts.get(data.add).name + ' у кошику';
     clearTimeout(statusTimer);
     statusTimer = setTimeout(() => { byId('shop-status').textContent = ''; }, 1200);
   }
-  if (data.quantity) updateCart(Number(data.wine), Number(data.quantity));
+  if (data.quantity) updateCart(data.wine, Number(data.quantity));
   if (target.matches('a') && panel.contains(target)) panel.close();
 });
 
 renderProducts();
 refreshCartCount();
+
+function customerFields() {
+  return `<label>Ваше ім’я<input name="customerName" autocomplete="given-name" required maxlength="80"></label>
+    <label>Номер телефону<input type="tel" name="customerPhone" autocomplete="tel" required maxlength="25"></label>`;
+}
+function contactForm() {
+  return `<p><a href="tel:+380679110368">+380 (67) 911 03 68</a><br>вул. Степова, 3, Коблеве · Щодня 08:00–22:30</p>
+  <form data-request="contact" class="request-form">${customerFields()}
+  <label>Ваше повідомлення<textarea name="message" minlength="5" maxlength="2000" required></textarea></label>
+  <small>Дані використовуються для відповіді на ваше звернення.</small>
+  <button class="pill">Надіслати повідомлення</button><p role="status"></p></form>`;
+}
+function checkoutForm() {
+  return `<form data-request="checkout" class="request-form">${customerFields()}
+    <label>Прізвище<input name="customerSurname" autocomplete="family-name" maxlength="80"></label>
+    <label>Спосіб отримання<select name="deliveryType"><option value="pickup">Самовивіз у Коблевому</option><option value="nova-poshta">Нова пошта</option></select></label>
+    <fieldset hidden disabled><legend>Доставка Новою поштою</legend><label>Місто<input name="city" required></label><label>Відділення або поштомат<input name="warehouse" required></label></fieldset>
+    <label>Примітка<textarea name="notes" maxlength="1000"></textarea></label>
+    <label><input type="checkbox" required> Мені виповнилося 18 років</label>
+    <label><input type="checkbox" required> Погоджуюся на обробку даних за <a href="https://www.koblevski-vyna.com/privacy" target="_blank" rel="noopener">політикою конфіденційності</a></label>
+    <button class="pill">Надіслати замовлення</button><p role="status"></p></form>`;
+}
+
+panel.addEventListener('change', event => {
+  if (event.target.name !== 'deliveryType') return;
+  const delivery = event.target.form.querySelector('fieldset');
+  delivery.hidden = delivery.disabled = event.target.value !== 'nova-poshta';
+});
+
+panel.addEventListener('submit', async event => {
+  const form = event.target;
+  const route = form.dataset.request;
+  if (!route) return;
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(form));
+  const status = form.querySelector('[role=status]');
+  if (!/^\d{10,15}$/.test(values.customerPhone.replace(/\D/g,''))) {
+    status.textContent = 'Перевірте номер телефону.';
+    return;
+  }
+  const submit = form.querySelector('button');
+  if (submit.disabled) return;
+  const items = Object.entries(basket).map(([id, qty]) => ({ id, qty }));
+  if (route === 'checkout' && !items.length) return;
+  const payload = route === 'contact'
+    ? { name: values.customerName, phone: values.customerPhone, message: values.message }
+    : { ...values, items, ageConfirmed: true };
+  const signature = JSON.stringify(payload);
+  if (form.dataset.signature !== signature) {
+    form.dataset.signature = signature;
+    form.dataset.requestId = crypto.randomUUID();
+  }
+  submit.disabled = true;
+  status.textContent = 'Надсилаємо…';
+  try {
+    const response = await fetch('/api/' + route, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, website: '', startedAt, requestId: form.dataset.requestId })
+    });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error || 'Спробуйте ще раз або зателефонуйте нам.');
+    if (route === 'checkout') {
+      for (const { id, qty } of items) updateCart(id, -qty);
+    }
+    form.replaceChildren(status);
+    status.textContent = route === 'checkout' ? 'Замовлення надіслано. Ми зв’яжемося з вами для підтвердження.' : 'Повідомлення надіслано.';
+    if (data.telegramUrl && /^https:\/\/t\.me\//.test(data.telegramUrl)) {
+      status.textContent = 'Підтвердіть замовлення в Telegram. ';
+      const link = document.createElement('a');
+      link.href = data.telegramUrl;
+      link.textContent = 'Відкрити Telegram';
+      status.append(link);
+    }
+  } catch (error) {
+    status.textContent = error.message || 'Не вдалося надіслати запит.';
+    submit.disabled = false;
+  }
+});

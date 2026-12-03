@@ -34,14 +34,13 @@
       <a class="brand" href="#home"><img src="assets/mark.webp" alt=""><span>Коблевські<br>Вина</span></a>
       <div class="nav-links">
         <a href="#catalog">Каталог</a>
-        <a href="#popular" data-category="bulk">Розливні вина</a>
-        <a href="#popular" data-category="bottled">Бутильовані вина</a>
+        <a href="#popular" data-category="bulk">Розливні напої</a>
+        <a href="#popular" data-category="bottled">Напої у пляшках</a>
         <a href="#about">Про нас</a>
         <button data-dialog="contacts">Контакти</button>
       </div>
       <div class="nav-tools">
         <button aria-label="Пошук" data-dialog="search"><svg><use href="#search-icon"/></svg></button>
-        <button aria-label="Профіль" data-dialog="profile"><svg><use href="#user-icon"/></svg></button>
         <button aria-label="Кошик" data-dialog="cart"><svg><use href="#cart-icon"/></svg><span id="cart-count">0</span></button>
         <button aria-label="Меню" data-dialog="menu"><svg><use href="#menu-icon"/></svg></button>
       </div>
@@ -80,7 +79,7 @@
   <main>
     <section class="container catalog" id="catalog">
       <div class="section-heading">
-        <h2>Оберіть своє вино</h2>
+        <h2>Оберіть свій напій</h2>
         <a href="#popular" data-category="all">Весь каталог <span aria-hidden="true">⟶</span></a>
       </div>
       <div class="categories" id="categories"></div>
@@ -107,6 +106,11 @@
       </div>
       <img class="engraving" src="assets/vineyard-engraving.webp" alt="">
     </section>
+    <footer class="store-footer container">
+      <div><strong>Коблевські Вина</strong><p>вул. Степова, 3, Коблеве · Щодня 08:00–22:30</p><a href="tel:+380679110368">+380 (67) 911 03 68</a></div>
+      <div><button data-dialog="ordering">Як замовити</button><button data-dialog="contacts">Зв’язатися з нами</button><a href="https://maps.app.goo.gl/rJbxy4c5CobvhEcG9?g_st=ic">Ми на Google Maps</a></div>
+      <div><a href="https://www.koblevski-vyna.com/privacy">Політика конфіденційності</a><a href="https://www.koblevski-vyna.com/terms">Умови замовлення</a><p>Продаж алкоголю лише особам 18+</p></div>
+    </footer>
   </main>
 
   <dialog id="panel" aria-labelledby="panel-title">

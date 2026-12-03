@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/checkout", "destination": "https://www.koblevski-vyna.com/api/checkout" },
+    { "source": "/api/contact", "destination": "https://www.koblevski-vyna.com/api/contact" }
+  ]
+}
