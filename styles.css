@@ -236,3 +236,8 @@ select, textarea { font: inherit; color: var(--ink); background: #221410; border
   .category-label { padding: 6px; min-height: 0; overflow-wrap: anywhere; }
   .product-copy { padding-left: .25em; }
 }
+.benefits li { text-align: center; line-height: 1.2; }
+.benefits li:first-child svg { width: calc(2.3 * var(--unit)); }
+@media (max-width: 760px) {
+  .benefits li { font-size: 13px; }
+}
