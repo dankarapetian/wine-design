@@ -336,7 +336,35 @@ panel.addEventListener('submit', async event => {
       status.append(link);
     }
   } catch (error) {
-    status.textContent = error.message || 'Не вдалося надіслати запит.';
+    status.textContent = 'Запит не підтверджено. Зв’яжіться з магазином: ';
+    const phone = document.createElement('a');
+    phone.href = 'tel:+380679110368';
+    phone.textContent = '+380 (67) 911 03 68';
+    status.append(phone);
+    if (route === 'checkout') {
+      const summary = document.createElement('textarea');
+      summary.readOnly = true;
+      summary.setAttribute('aria-label', 'Склад замовлення для копіювання');
+      summary.value = items.map(({ id, qty }) => {
+        const product = storeProducts.get(id);
+        return product.name + ' × ' + qty + ' — ' + price(product.price * qty);
+      }).join('\n');
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'pill outline';
+      copy.textContent = 'Скопіювати склад замовлення';
+      copy.addEventListener('click', async () => {
+        summary.select();
+        try {
+          await navigator.clipboard.writeText(summary.value);
+          copy.textContent = 'Скопійовано';
+        } catch {
+          summary.focus();
+          summary.select();
+        }
+      });
+      status.append(summary, copy);
+    }
     submit.disabled = false;
   }
 });
